@@ -1,5 +1,49 @@
 jQuery(document).ready(function ($) {
 
+    /**
+     * Analytics: after a successful install pushes `vz_widget_signup` to window.dataLayer (GTM)
+     * and dispatches the DOM event `vz:widget-signup` on document. Disable with data-analytics="false".
+     * step: 'complete' | 'external' (redirect to the hoster's own sign-up page);
+     * partner: hoster key/keyword; app: application id; done: called after the event is sent (max 1 s).
+     */
+    JApp.emitWidgetSignup = function (step, partner, app, done) {
+        var called = false,
+            finish = function () {
+                if (called) return;
+                called = true;
+                if (done) done();
+            },
+            detail = {widget: 'marketplace', step: step},
+            push;
+
+        if ($('.j-app-mp').first().data('analytics') === false) {
+            finish();
+            return;
+        }
+        if (partner) detail.partner = String(partner);
+        if (app) detail.app = String(app);
+
+        try {
+            document.dispatchEvent(new CustomEvent('vz:widget-signup', {detail: detail}));
+        } catch (e) {}
+        try {
+            window.dataLayer = window.dataLayer || [];
+            push = {
+                event: 'vz_widget_signup',
+                vz_widget: detail.widget,
+                vz_widget_step: detail.step,
+                vz_widget_partner: detail.partner,
+                vz_widget_app: detail.app
+            };
+            if (done) {
+                push.eventCallback = finish;
+                push.eventTimeout = 1000;
+            }
+            window.dataLayer.push(push);
+        } catch (e) {}
+        if (done) setTimeout(finish, 1000);
+    };
+
     (function () {
 
         var $marketplaces = $('.j-app-mp'),
@@ -629,7 +673,9 @@ jQuery(document).ready(function ($) {
 
                         var customSignUp = me.modal.find("input[name='hoster']:checked").attr('data-custom-signup');
                         if (customSignUp) {
-                            window.location.href = customSignUp;
+                            JApp.emitWidgetSignup('external', me.modal.find("input[name='hoster']:checked").val(), $('.marketplace-offer.details.show-form').data('appid'), function () {
+                                window.location.href = customSignUp;
+                            });
                             return false;
                         }
 
@@ -669,6 +715,7 @@ jQuery(document).ready(function ($) {
                             if (result === 0) {
                                 sMsg = TEXT_CHECK_EMAIL;
                                 JApp.TrackSalesforce(salesforceData);
+                                JApp.emitWidgetSignup('complete', sName, sAppid);
                             } else {
                                 if (result === 11002 || result === 501) {
                                     sMsg = JApp.text("txInvalidEmail");
@@ -986,6 +1033,7 @@ jQuery(document).ready(function ($) {
 
                                 if (result === 0) {
                                     sMsg = TEXT_CHECK_EMAIL;
+                                    JApp.emitWidgetSignup('complete', sKey, sAppid);
                                 } else {
                                     if (result === 11002 || result === 501) {
                                         sMsg = JApp.text("txInvalidEmail");

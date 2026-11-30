@@ -27,3 +27,29 @@ The Jelastic Marketplace widget does not depend on any external software, and al
 1. The repository provides complete source code of the Jelastic Marketplace widget, which is built with the help of the [Grunt](https://gruntjs.com/) project builder to compile and minimize .js scripts and .less files. If needed, you can utilize Grunt to redefine default styles and change the widget up to your needs.
 
     More details about the installation and customization of the marketplace are [described in the documentation](https://ops-docs.jelastic.com/custom-marketplace-widget).
+
+## Analytics Events
+
+After an application is installed successfully, the widget emits an event. No personal data is included.
+
+**Google Tag Manager** — pushed to `window.dataLayer`:
+
+Key | Value
+--- | ---
+`event` | `vz_widget_signup`
+`vz_widget` | `marketplace`
+`vz_widget_step` | `complete` (installation request accepted) or `external` (the visitor is redirected to the hosting provider's own sign-up page)
+`vz_widget_partner` | the selected hosting provider (keyword, or the `data-key` value when the provider is preset)
+`vz_widget_app` | application id
+
+To send it to your analytics, create a Custom Event trigger `vz_widget_signup` in GTM and attach your tags to it.
+
+**Without GTM** — a DOM event `vz:widget-signup` is dispatched on `document` with the same data in `event.detail`:
+
+```js
+document.addEventListener('vz:widget-signup', function (e) {
+    console.log(e.detail); // { widget: 'marketplace', step: 'complete', partner: 'hidora', app: 'wordpress' }
+});
+```
+
+To disable analytics events, add `data-analytics="false"` to the widget element: `<div class="j-app-mp" data-analytics="false"></div>`.
