@@ -18,6 +18,7 @@ window.JApp = (function (that) {
                 "txInvalidEmail": "The e-mail value is not valid",
                 "txApplicationNotFound": "The selected host does not support this application",
                 "txPreloader": "Loading",
+                "txUnavailable": "Marketplace is temporarily unavailable. Please try again later.",
                 "apps": "All",
             },
             "lang": "en",
@@ -138,6 +139,8 @@ window.JApp = (function (that) {
             type: "GET",
             url: JApp.url.getUserDefHosterURL(),
             async: true,
+            // platforms-info бывает недоступен: по таймауту срабатывает error — подставляется хостер по умолчанию
+            timeout: 5000,
             success: function (response) {
                 var oResp = jQuery.parseJSON(response) || {};
 
@@ -170,6 +173,8 @@ window.JApp = (function (that) {
         $.ajax({
             type: 'POST',
             url: JApp.url.getUserCountryURL(),
+            // по таймауту срабатывает error — страна «N/A»
+            timeout: 5000,
             success: function (sResponse) {
                 var oResp = jQuery.parseJSON(sResponse);
 
@@ -524,6 +529,8 @@ JApp.user = (function (that) {
             data: {
                 "data": oParams
             },
+            // через 20 с без ответа регистрация считается неудавшейся (срабатывает error)
+            timeout: 20000,
             success: function (response) {
                 var oResp = jQuery.parseJSON(response),
                     success = true,

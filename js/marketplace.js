@@ -1090,6 +1090,14 @@ jQuery(document).ready(function ($) {
                 return JApp.marketplaceAPI + "GetApps";
             };
 
+            // Платформа не отвечает: без этого "Loading" висит бесконечно. abort() (смена категории) не считаем сбоем.
+            me.onFail = function (jqXHR, sStatus) {
+                if (sStatus === "abort") {
+                    return;
+                }
+                $(".marketplace-preloading .msg").text(JApp.text("txUnavailable"));
+            };
+
             me.loadCat = function (fnCallback) {
                 $.ajax({
                     type: "GET",
@@ -1098,6 +1106,8 @@ jQuery(document).ready(function ($) {
                         lang: JApp.getLang()
                     },
                     async: true,
+                    timeout: 10000,
+                    error: me.onFail,
                     success: function (response) {
 
                         var oResp = jQuery.parseJSON(response) || {};
@@ -1163,6 +1173,8 @@ jQuery(document).ready(function ($) {
                         search: JSON.stringify(oSearchParams)
                     },
                     async: true,
+                    timeout: 10000,
+                    error: me.onFail,
                     success: function (response) {
                         var oResp = jQuery.parseJSON(response) || {};
 
